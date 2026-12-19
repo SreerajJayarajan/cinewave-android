@@ -42,7 +42,7 @@ class MainActivity : Activity() {
                 loadsImagesAutomatically = true
                 blockNetworkImage = false
                 cacheMode = WebSettings.LOAD_DEFAULT
-                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                 javaScriptCanOpenWindowsAutomatically = true
                 setSupportMultipleWindows(false)
                 builtInZoomControls = false
@@ -63,19 +63,31 @@ class MainActivity : Activity() {
                 override fun onHideCustomView() { hideCustomView() }
             }
             webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val uri = request?.url ?: return false
-                    if (uri.scheme == "https" && (uri.host == "ggtrdchyg.work.gd")) return false
-                    if (uri.scheme == "http" || uri.scheme == "https") {
-                        return try { startActivity(Intent(Intent.ACTION_VIEW, uri)); true }
-                        catch (_: ActivityNotFoundException) { false }
-                    }
-                    if (uri.scheme == "intent") {
-                        return try { startActivity(Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)); true }
-                        catch (_: Exception) { false }
-                    }
-                    return true
-                }
+                override fun shouldOverrideUrlLoading(
+    view: WebView?,
+    request: WebResourceRequest?
+): Boolean {
+    val uri = request?.url ?: return false
+
+    return when (uri.scheme?.lowercase()) {
+        "http", "https" -> false
+
+        "intent" -> {
+            try {
+                val intent = Intent.parseUri(
+                    uri.toString(),
+                    Intent.URI_INTENT_SCHEME
+                )
+                startActivity(intent)
+                true
+            } catch (_: Exception) {
+                true
+            }
+        }
+
+        else -> true
+    }
+}
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     injectTvNavigationEnhancements()
